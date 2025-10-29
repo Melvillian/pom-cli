@@ -8,16 +8,15 @@ A simple program to lock your screen and leave a desktop notification `message` 
 
 ## Running
 
-`cargo run <message> <minutes> &`
+`cargo run <message> <minutes>`
 
 For example:
 
-`cargo run "go to standup meeting" 30 &`
+`cargo run "go to standup meeting" 30`
 
-Then, 30 minutes from now, your screen will lock and the text "go to standup meeting" will be written to your terminal.
+Then, 30 minutes from now, your screen will lock and the text "go to standup meeting" will appear in a [System Notification](https://static1.howtogeekimages.com/wordpress/wp-content/uploads/2020/11/Notifications-in-Notification-Center-in-macOS-Big-Sur.png).
 
-
-> Note: The `&` above will allow the `pom-cli` process to run in the background on all Unix-like systems (mac & Linux). If you are working on Windows, I would appreciate a PR telling me how to run Windows processes in the background!
+The process automatically runs in the background (daemonizes), so you can continue using your terminal immediately.
 
 
 
