@@ -1,9 +1,10 @@
 extern crate lock;
 
 use clap::Parser;
+use daemonize::Daemonize;
 use lock::{lock, FailureReason};
 use notify_rust::Notification;
-use std::{thread, time};
+use std::{env, thread, time};
 
 const MINUTE: u64 = 1000 * 60;
 /// A simple program to lock your screen and leave a desktop notification message <body> after some number of <minutes>
@@ -27,20 +28,38 @@ fn main() {
     let message = args.body;
     let minutes = args.minutes;
 
-    // wait MINUTES before locking
-    let wait_time = time::Duration::from_millis(minutes * MINUTE);
-    thread::sleep(wait_time);
+    // Configure daemon
+    let pid_file = format!("/tmp/pom-cli-{}.pid", message.replace(" ", "-"));
+    let working_dir = env::current_dir().expect("Failed to get current working directory");
 
-    lock_screen();
+    let daemonize = Daemonize::new()
+        .pid_file(pid_file)
+        .working_directory(working_dir);
 
-    // @dev when testing on my M1 mac my notification would immediately
-    // disappear if it happened at the same time as lock_screen(); so
-    // here we wait an arbitrary & short amount of time (500 ms), which
-    // solves the problem for me :)
-    let small_delay = time::Duration::from_millis(500);
-    thread::sleep(small_delay);
+    // Start daemon (parent exits here, child continues)
+    match daemonize.start() {
+        Ok(_) => {
+            // Daemon process continues here
+            // wait MINUTES before locking
+            let wait_time = time::Duration::from_millis(minutes * MINUTE);
+            thread::sleep(wait_time);
 
-    notify(&message)
+            lock_screen();
+
+            // @dev when testing on my M1 mac my notification would immediately
+            // disappear if it happened at the same time as lock_screen(); so
+            // here we wait an arbitrary & short amount of time (500 ms), which
+            // solves the problem for me :)
+            let small_delay = time::Duration::from_millis(500);
+            thread::sleep(small_delay);
+
+            notify(&message)
+        }
+        Err(e) => {
+            eprintln!("Error daemonizing: {}", e);
+            std::process::exit(1);
+        }
+    }
 }
 
 fn lock_screen() {
